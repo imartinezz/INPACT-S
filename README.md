@@ -1,75 +1,71 @@
-When using the data, please cite the following paper:
-LaBelle, J., Martinez-Zarzoso, I., Santacreu, A. M. & Yotov, Y. 2023. "Cross-border Patenting, Globalization, and Development," Working Papers 2023-031, Federal Reserve Bank of St. Louis. [https://ideas.repec.org/p/fip/fedlwp/97470.html](https://ideas.repec.org/p/fip/fedlwp/97470.html)
+# INPACT-S: Cross-Border Patenting and Citation Datasets
 
-Please send any comments or suggestions concerning the dataset to: martinei@uji.es
+> **Current release: INPACT-S V2.2**  
+> **Dataset release last updated: June 2026**  
+> **PATSTAT source vintage: Spring 2024**
 
-## INPACT-S
+This repository contains the **data-construction code** for INPACT-S. It is
+separate from the paper's empirical replication package. See
+[VERSION_HISTORY.md](VERSION_HISTORY.md) for a precise description of the
+differences among V1.0, V2.0, V2.1, and V2.2.
 
-#### Variables:
-```
-appln_auth            - the 2 digit code of the country to which the patent application was filed
-appln_auth_iso3       - the 3 digit code of the country to which the patent application was filed
-appln_auth_name       - the standardized name of the country to which the patent application was filed
-person_ctry_code      - the 2 digit code of the country in which the patent applicant resides
-person_ctry_code_iso3 - the 3 digit code of the country in which the patent applicant resides
-person_ctry_code_name - the standardized name of the country in which the patent applicant resides
-appln_filing_year     - the year in which the specific application being counted was filed
-                        (NOTE: it is possible and perhaps common for a technology to be filed in
-                        different jurisdictions in different years. In this cases, each are counted
-                        in the year that specific application was filed, NOT the year of the first application).
-isic_rev3_2           - The 2-digit industry code of the patent according to ISIC Revision 3
-patents_applt         - The count of bilateral, industry level, yearly patents counted by applicants country
-                        (as opposed to inventors country)
-```
+### Authors
+Jesse LaBelle, Inmaculada Martínez-Zarzoso, Ana Maria Santacreu, and Yoto Yotov
 
-#### Data used in the creation of this dataset:
+### Paper Citation
+Any use of this dataset should be accompanied with citation of the newest version of the following paper:
 
-* Patent data -- [PATSTAT Global 2021 - single edition (Autumn)](https://shop.epo.org/en/Data-and-services/PATSTAT/c/patstat?q=%3Arelevance%3Aperiod%3ABI_ANNUAL&text=#)
-* IPC - [ISIC crosswalk -- Lybert and Zolas (2014)](https://sites.google.com/site/nikolaszolas/PatentCrosswalk)
-* Regional Authority Members -- Original Data
-* WIPO Codes -- [WIPO ST.3 Table](https://www.uspto.gov/patents/apply/applying-online/country-codes-wipo-st3-table#heading-2)
-* ISO 3-Digit Codes -- [https://www.iban.com/country-codes](https://www.iban.com/country-codes)
-* WIPO - ISO3 crosswalk -- Original Data
-* WIPO Patent Data -- [WIPO IP Statistics Data Center](https://www3.wipo.int/ipstats/)
+LaBelle, Jesse, Inmaculada Martínez-Zarzoso, Ana Maria Santacreu, and Yoto V. Yotov. "The Global Geography of Patenting." Working Paper, November 2026. [[PDF]](https://jesselabelle.netlify.app/files/the-global-geography-of-patenting.pdf)
 
-#### Summary of the process (full replication scripts available upon request along with all data except that which is propritory such as the raw PATSTAT data):
+This paper previously circulated under the title "Cross-border Patenting, Globalization, and Development." Please cite the version above instead.
 
-1) First we take the output of SQL code provided by deRassenfosse & Siegler (2019) and merge it into our data for the purposes of filling in some of the missing country codes from the raw PATSTAT data.
+### Dataset Access
+The latest version of INPACT-S is available for download here: [[DATASET]](https://docs.google.com/forms/d/12Jm6k7MHauFUF3h6oVHVGcKagPn6Na6l5vMJaxyTEpc/viewform?edit_requested=true). Past versions are available upon request.
 
-2) Next, we apply our fractional counting method after we impute blank person_ctry_code in the raw data using deRassanfosse method
+---
 
-3) Next, we use the crosswalks created by Lybbert and Zolas (2014) to convert IPC codes to ISIC revision 3 2 digit codes
+## 1. Overview
+This repository contains the code used to construct INPACT-S. The workflow
+integrates PostgreSQL for high-performance processing of raw PATSTAT data and
+Stata for fractional counting, missing-country imputation, and bilateral-flow
+construction. The default configuration reproduces **INPACT-S V2.2**.
 
-4) Some groups of countries form regional patent authorities, which take on the responsibility of reviewing granting patents. However, the end goal of the applicant is to seek enforcement in certain countries that take part in the regional agreement. It is highly unlikely that each county attract patents to the regional authority equally so we attempt to reasonably estimate where each patent is inteded to be enforced. This means assigning an application to a member country based on the country most likely to have attracted that patent.
+## 2. Prerequisites
+* PostgreSQL: Installed and configured (scripts optimized for Windows psql).
+* Stata: Version 16 or higher required.
+* Hardware: STATA code is extremely RAM intensive and makes extensive use of frames. This code was written and run using Northwestern Universities Quest high-performance computing cluster. Authors recommend using HPC clusters if possible to avoid issues with RAM/Disk memory and optimize performance. SQL scripts are tuned to use 1GB work_mem and 2047MB maintenance_work_mem to stay within Windows memory limits and can be run on a standard work laptop.
 
-5) Next, we get rid of bad data. PATSTAT reads in the full-text data from filings. This means typos on the application can make it into the raw data. For example, if someone puts EN instead of UK. It would theoretically be possible to guess the most likely intended authority but we choose to drop them. Here we take WIPO's official country list and merge it in, we drop whatever is not found in the official list.
+## 3. Repository Structure
+The repository is organized to maintain a clear separation between source code and generated data:
 
-6) Finally, we deal with the blanks. One possibility would be to deal with these similar to how we did with regional authorities. The issue with that is which patent data is reported and which is imputed is likely not a random sample. Using a method like that would reinforce bias in the data. We choose to estimate based on WIPO value. In other words, if 25% of patent applications to Canada come from the US in 2015, then we give 25% of our blank Canadian patents to the US. One necessary assumption is that this share holds across industries.
+* code/sql/: Core scripts for database import, country imputation, and data extraction.
+* code/stata/: Analysis scripts for building fractional counts and final bilateral flows.
+* data/raw/crosswalks/: (Included) Essential mapping files (WIPO ST.3, Regional Authorities, etc.).
+* data/sql_output/: (User Created) Target directory for all SQL exports.
 
-## INPACT-S-Citations
+Note: Some necessary but publicly available data is not included in this repository. In such cases, detailed information on how and where to find this data is included.
+---
 
-#### Variables:
-```
-person_ctry_code        - the 2 digit code of the country in which the inventor of the citing patent resides
-cited_person_ctry_code  - the 2 digit code of the country in which the inventor of the cited patent resides
-isic_rev3_2             - the 2-digit industry code of the citing patent according to ISIC Revision 3
-cited_isic_rev3_2       - the 2-digit industry code of the cited patent according to ISIC Revision 3
-appln_filing_year       - the year in which the citing patent was filed
-cited_appln_filing_year - the year in which the cited patent was filed
-citations               - the count of citations. This is at the industry and country level. So every industry
-                          and country involved in a citing-cited relationship in an application gets 1 citation.
-```
+## 4. Replication Steps
 
- #### Data used in the creation of this dataset:
+### Phase 1: PostgreSQL Extraction
+1. Ensure your raw PATSTAT CSV files are grouped by tls and placed in data/raw/patstat_[vintage]/.
+2. Open code/sql/0_master_clean_patstat.sql and set your :patstat_schema to match your folder name.
+3. Run the master SQL script via command line:
+   psql -U postgres -f code/sql/0_master_clean_patstat.sql
+   
+   *This generates the 5-year application windows required for Stata processing.*
 
-* Patent data -- [PATSTAT Global 2021 - single edition (Autumn)](https://shop.epo.org/en/Data-and-services/PATSTAT/c/patstat?q=%3Arelevance%3Aperiod%3ABI_ANNUAL&text=#)
-* IPC - [ISIC crosswalk -- Lybert and Zolas (2014)](https://sites.google.com/site/nikolaszolas/PatentCrosswalk)
-* Regional Authority Members -- Original Data
-* WIPO Codes -- [WIPO ST.3 Table](https://www.uspto.gov/patents/apply/applying-online/country-codes-wipo-st3-table#heading-2)
-* [ISO 3-Digit Codes](https://www.iban.com/country-codes)
-* WIPO - ISO3 crosswalk -- Original Data
-* WIPO Patent Data -- [WIPO IP Statistics Data Center](https://www3.wipo.int/ipstats/)
+### Phase 2: Stata Construction
+1. Open Stata and set your working directory to the project root.
+2. Run code/stata/0 -- Master For Public Folder.do.
+3. The master script will automatically handle the execution of:
+   * 1 -- deRassenfosse Imputation.do: Cleans and fills missing country codes.
+   * 2 -- Bilateral Patent Flows Construction.do: Constructs the final dataset using fractional counting and all methods described in the paper.
 
-#### Summary of the process:
+---
 
-This process is very complicated. The scripts are well documented and the best way to learn the process is by reading those carefully.
+## 5. Data Privacy Note
+This repository uses a .gitignore policy that excludes heavy raw data (PATSTAT) and local archives. Only code and small, non-proprietary crosswalk files are tracked. To replicate the full dataset, you must provide your own PATSTAT source files in the data/raw/ directory.
+
+---
